@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Stallhilfe Dienstplan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        forest: {
+                            DEFAULT: '#2F5D3A',
+                            dark: '#22452A',
+                            light: '#EBF3ED',
+                        },
+                        cream: {
+                            DEFAULT: '#FFFDF8',
+                            dark: '#F5EFE2',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F8F7F4;
+            color: #1F2937;
+            -webkit-tap-highlight-color: transparent;
+            font-variant-numeric: tabular-nums;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .shift-grid {
+            display: grid;
+            grid-template-columns: 70px 54px 1fr 26px 64px;
+            align-items: center;
+            gap: 4px;
+        }
+        select.compact-select {
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%234B5563'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.45rem center;
+            background-size: 0.85rem;
+            padding-right: 1.5rem;
+        }
+        select.day-select {
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%234B5563'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.25rem center;
+            background-size: 0.65rem;
+            padding-right: 0.95rem;
+        }
+        .shift-row {
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-20">
+
+    <header class="bg-forest text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-lg mx-auto px-3 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <span class="text-base">🐴</span>
+                <h1 class="text-sm font-extrabold tracking-tight">Stallhilfe</h1>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <div class="flex items-center bg-forest-dark/90 border border-white/20 rounded-lg px-2 py-1">
+                    <label for="rateInput" class="text-[11px] text-emerald-100 mr-1">Satz:</label>
+                    <input
+                        id="rateInput"
+                        type="number"
+                        step="0.50"
+                        min="0"
+                        inputmode="decimal"
+                        class="w-12 bg-transparent text-right font-bold text-xs text-white focus:outline-none border-b border-white/40 focus:border-white"
+                        aria-label="Preis pro Dienst in Euro"
+                    >
+                    <span class="text-[11px] font-semibold ml-0.5 text-emerald-100">€</span>
+                </div>
+
+                <button id="headerOverviewBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-400 text-stone-950 font-bold text-xs shadow-xs active:scale-95 transition-transform">
+                    📊 Gesamt
+                </button>
+            </div>
+        </div>
+
+        <nav class="bg-forest-dark/70 border-t border-white/10">
+            <div id="monthTabs" class="max-w-lg mx-auto flex overflow-x-auto no-scrollbar px-2 py-1.5 gap-1"></div>
+        </nav>
+    </header>
+
+    <main class="flex-1 max-w-lg w-full mx-auto px-2.5 pt-2.5">
+
+        <div id="monthViewContainer">
+
+            <div class="bg-white rounded-xl border border-stone-200 shadow-xs overflow-hidden mb-3">
+                <div class="shift-grid px-2.5 py-1.5 bg-forest text-white text-[11px] font-bold uppercase tracking-wider">
+                    <div>Datum</div>
+                    <div class="text-center">Tag</div>
+                    <div>Dienst</div>
+                    <div class="text-center" title="Notiz">💬</div>
+                    <div class="text-right">Betrag</div>
+                </div>
+
+                <div id="shiftsTableBody" class="divide-y divide-stone-100"></div>
+            </div>
+
+            <section id="monthlySummarySection" class="bg-white rounded-xl border border-stone-200 shadow-xs overflow-hidden mb-4">
+                <div class="px-3 py-2 bg-forest-light border-b border-stone-200/80 flex items-center justify-between">
+                    <h2 id="summaryTitle" class="text-xs font-extrabold text-forest-dark uppercase tracking-wide">
+                        Übersicht Dezember 2026
+                    </h2>
+                    <span id="summaryTotalBadge" class="text-xs font-extrabold text-forest-dark">
+                        12 Dienste · 120,00 €
+                    </span>
+                </div>
+
+                <div class="p-2.5">
+                    <div id="monthlyBreakdownList" class="grid grid-cols-2 gap-1.5 mb-2.5"></div>
+
+                    <div class="flex items-center justify-between text-[11px] text-stone-500 px-1 pb-2 border-b border-stone-100">
+                        <span>Ausgefallene Dienste („fällt aus“):</span>
+                        <span id="summaryCanceledText" class="font-bold text-stone-700">0 (0,00 €)</span>
+                    </div>
+
+                    <button id="copyMonthBtn" type="button" class="mt-2.5 w-full py-2 px-3 rounded-lg bg-forest text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.99] transition-transform shadow-xs">
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                        </svg>
+                        Monatsabrechnung für WhatsApp kopieren
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <section id="globalOverviewContainer" class="hidden space-y-3 pb-4">
+            <div class="bg-white rounded-xl border border-stone-200 shadow-xs p-3">
+                <div class="flex items-center justify-between mb-2.5">
+                    <div>
+                        <h2 class="text-sm font-extrabold text-forest-dark">Gesamtübersicht (Dez 26 – Jun 27)</h2>
+                        <p class="text-[11px] text-stone-500">Alle 116 Termine im Überblick</p>
+                    </div>
+                    <button id="backToMonthBtn" type="button" class="px-2.5 py-1 rounded-lg bg-forest-light text-forest text-xs font-bold">
+                        ← Zum Plan
+                    </button>
+                </div>
+
+                <div id="globalPersonCards" class="grid grid-cols-2 gap-1.5 mb-2.5"></div>
+
+                <div class="rounded-lg bg-cream-dark/80 px-3 py-2 flex items-center justify-between border border-stone-200/80 mb-2.5">
+                    <div>
+                        <span class="text-[11px] text-stone-500 block">Gesamtsumme aktiv</span>
+                        <span id="globalTotalAmount" class="text-base font-extrabold text-forest-dark">1.160,00 €</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[11px] text-stone-500 block">Aktiv / Ausgefallen</span>
+                        <span id="globalCountsSummary" class="text-xs font-bold text-stone-700">116 / 0</span>
+                    </div>
+                </div>
+
+                <button id="copyGlobalBtn" type="button" class="w-full py-2 px-3 rounded-lg bg-forest text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                    </svg>
+                    Gesamtabrechnung kopieren
+                </button>
+            </div>
+
+            <div class="bg-white rounded-xl border border-stone-200 shadow-xs overflow-hidden">
+                <div class="px-3 py-2 bg-forest text-white text-xs font-bold">
+                    Alle Monate (Tippen zum Öffnen)
+                </div>
+                <div id="monthlyTableList" class="divide-y divide-stone-100"></div>
+            </div>
+
+            <div class="pt-1 flex justify-center">
+                <button id="openResetModalBtn" type="button" class="text-[11px] font-semibold text-red-600 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-lg border border-red-200 transition-colors">
+                    Ursprungsplan wiederherstellen
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <div id="stickyBottomBar" class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-xs border-t border-stone-200 shadow-lg">
+        <div class="max-w-lg mx-auto px-3 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <span id="bottomMonthLabel" class="text-xs font-bold text-stone-700">Dez 26:</span>
+                <span id="bottomSummaryText" class="text-xs font-extrabold text-forest-dark">12 Dienste · 120,00 €</span>
+            </div>
+            <button id="jumpToSummaryBtn" type="button" class="px-3 py-1.5 rounded-lg bg-forest text-white text-xs font-bold flex items-center gap-1 active:scale-95 transition-transform">
+                <span>↓ Abrechnung</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+        <div class="bg-stone-900/95 text-white text-xs font-medium px-3.5 py-2 rounded-full shadow-lg flex items-center gap-1.5 whitespace-nowrap">
+            <span class="text-emerald-400">✓</span>
+            <span id="toastMessage">Gespeichert</span>
+        </div>
+    </div>
+
+    <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+        <div class="bg-white rounded-2xl max-w-xs w-full p-4 shadow-xl border border-stone-200">
+            <h3 class="text-sm font-extrabold text-stone-900 mb-1">Plan zurücksetzen?</h3>
+            <p class="text-xs text-stone-600 leading-relaxed mb-3.5">
+                Alle Tausche, Ausfälle („fällt aus“) und Notizen werden auf den Standardplan (10,00 €) zurückgesetzt.
+            </p>
+            <div class="flex gap-2">
+                <button id="cancelResetBtn" type="button" class="flex-1 py-2 px-3 rounded-lg bg-stone-100 text-stone-700 text-xs font-bold">
+                    Abbrechen
+                </button>
+                <button id="confirmResetBtn" type="button" class="flex-1 py-2 px-3 rounded-lg bg-red-600 text-white text-xs font-bold">
+                    Zurücksetzen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'stallhilfe_dienstplan_compact_v1';
+        const DEFAULT_RATE = 10.00;
+        const PEOPLE = ['Birgitt', 'Sophie', 'Madlen', 'Kerstin'];
+        const STATUS_OPTIONS = ['Birgitt', 'Sophie', 'Madlen', 'Kerstin', 'fällt aus'];
+
+        const REGULAR_ASSIGNMENTS = {
+            1: 'Madlen',
+            2: 'Kerstin',
+            5: 'Sophie',
+            6: 'Birgitt'
+        };
+
+        const WEEKDAY_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+        const WEEKDAY_OPTIONS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+
+        const MONTHS_CONFIG = [
+            { id: '2026-12', label: 'Dez 26', fullLabel: 'Dezember 2026' },
+            { id: '2027-01', label: 'Jan 27', fullLabel: 'Januar 2027' },
+            { id: '2027-02', label: 'Feb 27', fullLabel: 'Februar 2027' },
+            { id: '2027-03', label: 'Mär 27', fullLabel: 'März 2027' },
+            { id: '2027-04', label: 'Apr 27', fullLabel: 'April 2027' },
+            { id: '2027-05', label: 'Mai 27', fullLabel: 'Mai 2027' },
+            { id: '2027-06', label: 'Jun 27', fullLabel: 'Juni 2027' },
+        ];
+
+        function generateDefaultShifts() {
+            const shifts = [];
+            const startDate = new Date(2026, 11, 11, 12, 0, 0);
+            const endDate = new Date(2027, 5, 30, 12, 0, 0);
+
+            let current = new Date(startDate);
+            while (current <= endDate) {
+                const dayOfWeek = current.getDay();
+                if (REGULAR_ASSIGNMENTS[dayOfWeek]) {
+                    const yyyy = current.getFullYear();
+                    const yy = String(yyyy).slice(-2);
+                    const mm = String(current.getMonth() + 1).padStart(2, '0');
+                    const dd = String(current.getDate()).padStart(2, '0');
+
+                    shifts.push({
+                        id: `${yyyy}-${mm}-${dd}`,
+                        monthId: `${yyyy}-${mm}`,
+                        dateShort: `${dd}.${mm}.${yy}`,
+                        dateFull: `${dd}.${mm}.${yyyy}`,
+                        defaultWeekday: WEEKDAY_SHORT[dayOfWeek],
+                        weekday: WEEKDAY_SHORT[dayOfWeek],
+                        regularPerson: REGULAR_ASSIGNMENTS[dayOfWeek],
+                        assignedTo: REGULAR_ASSIGNMENTS[dayOfWeek],
+                        note: ''
+                    });
+                }
+                current.setDate(current.getDate() + 1);
+            }
+            return shifts;
+        }
+
+        let appState = {
+            rate: DEFAULT_RATE,
+            activeTab: '2026-12',
+            openNoteId: null,
+            shifts: []
+        };
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('stallhilfe_dienstplan_v1');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && Array.isArray(parsed.shifts) && parsed.shifts.length === 116) {
+                        const defaultList = generateDefaultShifts();
+                        appState.rate = typeof parsed.rate === 'number' ? parsed.rate : DEFAULT_RATE;
+                        appState.activeTab = parsed.activeTab || '2026-12';
+                        appState.shifts = defaultList.map((def, idx) => {
+                            const old = parsed.shifts[idx];
+                            const validWeekday = old && WEEKDAY_OPTIONS.includes(old.weekday)
+                                ? old.weekday
+                                : def.defaultWeekday;
+                            return old ? {
+                                ...def,
+                                weekday: validWeekday,
+                                assignedTo: old.assignedTo || def.regularPerson,
+                                note: old.note || ''
+                            } : def;
+                        });
+                        saveState();
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.error('Fehler beim Laden:', e);
+            }
+            appState.shifts = generateDefaultShifts();
+            saveState();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    rate: appState.rate,
+                    activeTab: appState.activeTab,
+                    shifts: appState.shifts
+                }));
+            } catch (e) {
+                console.error('Fehler beim Speichern:', e);
+            }
+        }
+
+        function formatEuro(amount) {
+            return amount.toLocaleString('de-DE', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }) + ' €';
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 1800);
+        }
+
+        function copyTextToClipboard(text, msg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(msg);
+            } catch (e) {
+                showToast('Kopieren fehlgeschlagen');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function calculateStats(shiftsList) {
+            const counts = { Birgitt: 0, Sophie: 0, Madlen: 0, Kerstin: 0 };
+            let canceledCount = 0;
+
+            shiftsList.forEach(s => {
+                if (s.assignedTo === 'fällt aus') {
+                    canceledCount++;
+                } else if (counts.hasOwnProperty(s.assignedTo)) {
+                    counts[s.assignedTo]++;
+                }
+            });
+
+            const activeShifts = shiftsList.length - canceledCount;
+            const totalAmount = activeShifts * appState.rate;
+            return { counts, canceledCount, activeShifts, totalAmount };
+        }
+
+        function renderTabs() {
+            const container = document.getElementById('monthTabs');
+            container.innerHTML = '';
+
+            MONTHS_CONFIG.forEach(m => {
+                const isActive = appState.activeTab === m.id;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = m.label;
+                btn.className = `px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-colors ${
+                    isActive
+                        ? 'bg-white text-forest-dark shadow-xs'
+                        : 'text-emerald-100/85 hover:bg-white/10'
+                }`;
+                btn.addEventListener('click', () => {
+                    appState.activeTab = m.id;
+                    appState.openNoteId = null;
+                    saveState();
+                    renderAll();
+                });
+                container.appendChild(btn);
+            });
+
+            const headerOverviewBtn = document.getElementById('headerOverviewBtn');
+            if (appState.activeTab === 'overview') {
+                headerOverviewBtn.className = 'px-2.5 py-1 rounded-lg bg-white text-forest-dark font-extrabold text-xs shadow-xs';
+                headerOverviewBtn.textContent = '📅 Plan';
+            } else {
+                headerOverviewBtn.className = 'px-2.5 py-1 rounded-lg bg-amber-400 text-stone-950 font-bold text-xs shadow-xs';
+                headerOverviewBtn.textContent = '📊 Gesamt';
+            }
+        }
+
+        function renderCompactShifts(monthShifts) {
+            const tbody = document.getElementById('shiftsTableBody');
+            tbody.innerHTML = '';
+
+            monthShifts.forEach((shift, idx) => {
+                const isCanceled = shift.assignedTo === 'fällt aus';
+                const isSwap = !isCanceled && shift.assignedTo !== shift.regularPerson;
+                const currentWeekday = shift.weekday || shift.defaultWeekday;
+                const defaultWeekday = shift.defaultWeekday;
+                const isShifted = currentWeekday !== defaultWeekday;
+                const amount = isCanceled ? 0 : appState.rate;
+                const isNoteOpen = appState.openNoteId === shift.id;
+                const hasNote = shift.note && shift.note.trim().length > 0;
+
+                let rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-stone-50/60';
+                if (isCanceled) {
+                    rowBg = 'bg-gray-200/90 text-gray-500';
+                } else if (isSwap) {
+                    rowBg = 'bg-amber-100/80';
+                }
+
+                const wrapper = document.createElement('div');
+                wrapper.className = `shift-row ${rowBg}`;
+
+                const row = document.createElement('div');
+                row.className = 'shift-grid px-2 py-1 min-h-[42px]';
+
+                const dateCell = document.createElement('div');
+                dateCell.className = `text-xs font-bold tracking-tight ${isCanceled ? 'line-through text-gray-500' : 'text-stone-800'}`;
+                dateCell.textContent = shift.dateShort;
+                row.appendChild(dateCell);
+
+                const dayCell = document.createElement('div');
+                dayCell.className = 'relative flex items-center justify-center';
+
+                const daySelect = document.createElement('select');
+                daySelect.className = `day-select w-full h-7 rounded px-1.5 text-[11px] font-bold border focus:outline-none focus:ring-2 focus:ring-forest/40 ${
+                    isCanceled
+                        ? 'bg-gray-300/80 border-gray-400/50 text-gray-500 line-through'
+                        : isShifted
+                            ? 'bg-sky-100 border-sky-400 text-sky-950'
+                            : 'bg-forest-light border-forest/20 text-forest-dark'
+                }`;
+                daySelect.setAttribute(
+                    'aria-label',
+                    `Wochentag am ${shift.dateFull} (Standard: ${defaultWeekday})`
+                );
+
+                WEEKDAY_OPTIONS.forEach(wd => {
+                    const option = document.createElement('option');
+                    option.value = wd;
+                    option.textContent = wd === defaultWeekday ? `${wd} (Std)` : wd;
+                    if (currentWeekday === wd) option.selected = true;
+                    daySelect.appendChild(option);
+                });
+
+                daySelect.addEventListener('change', (e) => {
+                    shift.weekday = e.target.value;
+                    saveState();
+                    renderAll();
+                    if (shift.weekday !== defaultWeekday) {
+                        showToast(`${shift.dateShort}: Wochentag auf ${shift.weekday} verschoben`);
+                    } else {
+                        showToast(`${shift.dateShort}: Wochentag wieder auf ${defaultWeekday}`);
+                    }
+                });
+
+                dayCell.appendChild(daySelect);
+
+                if (isShifted) {
+                    const shiftDot = document.createElement('span');
+                    shiftDot.className = `w-2 h-2 rounded-full ring-1 ring-white shrink-0 -ml-1 ${
+                        isCanceled ? 'bg-gray-500' : 'bg-sky-600'
+                    }`;
+                    dayCell.appendChild(shiftDot);
+                }
+
+                row.appendChild(dayCell);
+
+                const selectCell = document.createElement('div');
+                selectCell.className = 'flex flex-col justify-center min-w-0';
+
+                const select = document.createElement('select');
+                select.className = `compact-select w-full h-8 rounded-lg px-2 text-xs font-bold border focus:outline-none focus:ring-2 focus:ring-forest/40 ${
+                    isCanceled
+                        ? 'bg-gray-300/70 border-gray-400/50 text-gray-600'
+                        : isSwap
+                            ? 'bg-white border-amber-400 text-amber-950'
+                            : 'bg-cream border-stone-200/90 text-stone-900'
+                }`;
+                select.setAttribute('aria-label', `Dienst am ${shift.dateFull}`);
+
+                STATUS_OPTIONS.forEach(opt => {
+                    const option = document.createElement('option');
+                    option.value = opt;
+                    if (opt === 'fällt aus') {
+                        option.textContent = '🚫 fällt aus';
+                    } else if (opt !== shift.regularPerson) {
+                        option.textContent = `${opt} (⇄ ${shift.regularPerson})`;
+                    } else {
+                        option.textContent = opt;
+                    }
+                    if (shift.assignedTo === opt) option.selected = true;
+                    select.appendChild(option);
+                });
+
+                select.addEventListener('change', (e) => {
+                    shift.assignedTo = e.target.value;
+                    saveState();
+                    renderAll();
+                    if (shift.assignedTo === 'fällt aus') {
+                        showToast(`${shift.dateShort}: fällt aus (0,00 €)`);
+                    } else if (shift.assignedTo !== shift.regularPerson) {
+                        showToast(`Tausch: ${shift.assignedTo} statt ${shift.regularPerson}`);
+                    }
+                });
+
+                selectCell.appendChild(select);
+
+                if (isShifted) {
+                    const shiftedHint = document.createElement('span');
+                    shiftedHint.className = `text-[9px] font-semibold leading-tight mt-0.5 truncate ${
+                        isCanceled ? 'text-gray-500' : 'text-sky-700'
+                    }`;
+                    shiftedHint.textContent = `verschoben (Std: ${defaultWeekday})`;
+                    selectCell.appendChild(shiftedHint);
+                }
+
+                row.appendChild(selectCell);
+
+                const noteBtnCell = document.createElement('div');
+                noteBtnCell.className = 'flex items-center justify-center';
+
+                const noteBtn = document.createElement('button');
+                noteBtn.type = 'button';
+                noteBtn.setAttribute('aria-label', `Notiz für ${shift.dateShort}`);
+                noteBtn.className = `w-6 h-6 rounded flex items-center justify-center text-xs font-bold transition-colors ${
+                    hasNote
+                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                        : isNoteOpen
+                            ? 'bg-stone-200 text-stone-800'
+                            : 'text-stone-400 hover:bg-stone-100 hover:text-stone-700'
+                }`;
+                noteBtn.textContent = hasNote ? '•' : '+';
+                noteBtn.addEventListener('click', () => {
+                    appState.openNoteId = appState.openNoteId === shift.id ? null : shift.id;
+                    renderAll();
+                });
+
+                noteBtnCell.appendChild(noteBtn);
+                row.appendChild(noteBtnCell);
+
+                const amountCell = document.createElement('div');
+                amountCell.className = `text-right text-xs font-extrabold ${
+                    isCanceled ? 'line-through text-gray-500' : 'text-forest-dark'
+                }`;
+                amountCell.textContent = formatEuro(amount);
+                row.appendChild(amountCell);
+
+                wrapper.appendChild(row);
+
+                if (isNoteOpen || hasNote) {
+                    const noteBar = document.createElement('div');
+                    noteBar.className = 'px-2.5 pb-1.5 pt-0.5 flex items-center gap-1.5';
+
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.value = shift.note || '';
+                    input.placeholder = isCanceled ? 'Grund für Ausfall...' : 'Kurze Notiz...';
+                    input.className = `w-full rounded-md px-2 py-1 text-[11px] border focus:outline-none focus:ring-1 focus:ring-forest ${
+                        isCanceled
+                            ? 'bg-gray-100 border-gray-300 text-gray-600'
+                            : 'bg-white border-stone-200 text-stone-700'
+                    }`;
+                    input.addEventListener('change', (e) => {
+                        shift.note = e.target.value.trim();
+                        if (!shift.note) appState.openNoteId = null;
+                        saveState();
+                        renderAll();
+                        showToast('Notiz gespeichert');
+                    });
+
+                    noteBar.appendChild(input);
+                    wrapper.appendChild(noteBar);
+                }
+
+                tbody.appendChild(wrapper);
+            });
+        }
+
+        function renderMonthlySummary(monthConfig, monthShifts) {
+            const stats = calculateStats(monthShifts);
+
+            document.getElementById('summaryTitle').textContent = `Übersicht ${monthConfig.fullLabel}`;
+            document.getElementById('summaryTotalBadge').textContent = `${stats.activeShifts} Dienste · ${formatEuro(stats.totalAmount)}`;
+
+            document.getElementById('bottomMonthLabel').textContent = `${monthConfig.label}:`;
+            document.getElementById('bottomSummaryText').textContent = `${stats.activeShifts} Dienste · ${formatEuro(stats.totalAmount)}`;
+
+            const list = document.getElementById('monthlyBreakdownList');
+            list.innerHTML = '';
+
+            PEOPLE.forEach(person => {
+                const count = stats.counts[person];
+                const sum = count * appState.rate;
+                const card = document.createElement('div');
+                card.className = 'rounded-lg bg-cream border border-stone-200/80 px-2.5 py-1.5 flex items-center justify-between';
+                card.innerHTML = `
+                    <div>
+                        <span class="text-xs font-bold text-stone-800 block leading-tight">${person}</span>
+                        <span class="text-[10px] text-stone-500">${count} ${count === 1 ? 'Dienst' : 'Dienste'}</span>
+                    </div>
+                    <span class="text-xs font-extrabold text-forest-dark">${formatEuro(sum)}</span>
+                `;
+                list.appendChild(card);
+            });
+
+            document.getElementById('summaryCanceledText').textContent = `${stats.canceledCount} (0,00 €)`;
+        }
+
+        function renderGlobalOverview() {
+            const stats = calculateStats(appState.shifts);
+            document.getElementById('globalTotalAmount').textContent = formatEuro(stats.totalAmount);
+            document.getElementById('globalCountsSummary').textContent = `${stats.activeShifts} aktiv / ${stats.canceledCount} ausgefallen`;
+
+            const personCards = document.getElementById('globalPersonCards');
+            personCards.innerHTML = '';
+
+            PEOPLE.forEach(person => {
+                const count = stats.counts[person];
+                const sum = count * appState.rate;
+                const div = document.createElement('div');
+                div.className = 'rounded-lg border border-stone-200 bg-cream px-2.5 py-2 flex items-center justify-between';
+                div.innerHTML = `
+                    <div>
+                        <span class="font-bold text-xs text-stone-800 block">${person}</span>
+                        <span class="text-[10px] text-stone-500">${count} Dienste</span>
+                    </div>
+                    <span class="text-xs font-extrabold text-forest-dark">${formatEuro(sum)}</span>
+                `;
+                personCards.appendChild(div);
+            });
+
+            const tableList = document.getElementById('monthlyTableList');
+            tableList.innerHTML = '';
+
+            MONTHS_CONFIG.forEach(m => {
+                const mShifts = appState.shifts.filter(s => s.monthId === m.id);
+                const mStats = calculateStats(mShifts);
+
+                const row = document.createElement('div');
+                row.className = 'px-3 py-2 hover:bg-stone-50 active:bg-stone-100 cursor-pointer flex items-center justify-between gap-2';
+                row.innerHTML = `
+                    <div>
+                        <div class="text-xs font-bold text-forest-dark">${m.fullLabel}</div>
+                        <div class="text-[10px] text-stone-500">
+                            B: ${mStats.counts.Birgitt} · S: ${mStats.counts.Sophie} · M: ${mStats.counts.Madlen} · K: ${mStats.counts.Kerstin}
+                            ${mStats.canceledCount > 0 ? ` · Ausfall: ${mStats.canceledCount}` : ''}
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs font-extrabold text-stone-900 block">${formatEuro(mStats.totalAmount)}</span>
+                        <span class="text-[10px] text-stone-400">${mStats.activeShifts} Dienste</span>
+                    </div>
+                `;
+                row.addEventListener('click', () => {
+                    appState.activeTab = m.id;
+                    saveState();
+                    renderAll();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+                tableList.appendChild(row);
+            });
+        }
+
+        function renderAll() {
+            const rateInput = document.getElementById('rateInput');
+            if (document.activeElement !== rateInput) {
+                rateInput.value = appState.rate.toFixed(2);
+            }
+
+            renderTabs();
+
+            const monthView = document.getElementById('monthViewContainer');
+            const globalView = document.getElementById('globalOverviewContainer');
+            const bottomBar = document.getElementById('stickyBottomBar');
+
+            if (appState.activeTab === 'overview') {
+                monthView.classList.add('hidden');
+                bottomBar.classList.add('hidden');
+                globalView.classList.remove('hidden');
+                renderGlobalOverview();
+            } else {
+                monthView.classList.remove('hidden');
+                bottomBar.classList.remove('hidden');
+                globalView.classList.add('hidden');
+
+                const monthConfig = MONTHS_CONFIG.find(m => m.id === appState.activeTab) || MONTHS_CONFIG[0];
+                const monthShifts = appState.shifts.filter(s => s.monthId === monthConfig.id);
+
+                renderCompactShifts(monthShifts);
+                renderMonthlySummary(monthConfig, monthShifts);
+            }
+        }
+
+        function setupEvents() {
+            const rateInput = document.getElementById('rateInput');
+            rateInput.addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value.replace(',', '.'));
+                if (!isNaN(val) && val >= 0) {
+                    appState.rate = val;
+                    saveState();
+                    renderAll();
+                }
+            });
+            rateInput.addEventListener('blur', () => {
+                rateInput.value = appState.rate.toFixed(2);
+            });
+
+            document.getElementById('headerOverviewBtn').addEventListener('click', () => {
+                if (appState.activeTab === 'overview') {
+                    appState.activeTab = '2026-12';
+                } else {
+                    appState.activeTab = 'overview';
+                }
+                saveState();
+                renderAll();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            document.getElementById('backToMonthBtn').addEventListener('click', () => {
+                appState.activeTab = '2026-12';
+                saveState();
+                renderAll();
+            });
+
+            document.getElementById('jumpToSummaryBtn').addEventListener('click', () => {
+                const target = document.getElementById('monthlySummarySection');
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+
+            document.getElementById('copyMonthBtn').addEventListener('click', () => {
+                const monthConfig = MONTHS_CONFIG.find(m => m.id === appState.activeTab) || MONTHS_CONFIG[0];
+                const monthShifts = appState.shifts.filter(s => s.monthId === monthConfig.id);
+                const stats = calculateStats(monthShifts);
+
+                let text = `🐴 *Stallhilfe ${monthConfig.fullLabel}*\n`;
+                text += `(Satz: ${formatEuro(appState.rate)} / Dienst)\n\n`;
+                PEOPLE.forEach(p => {
+                    const c = stats.counts[p];
+                    text += `• ${p}: ${c} ${c === 1 ? 'Dienst' : 'Dienste'} = *${formatEuro(c * appState.rate)}*\n`;
+                });
+                const shiftedInMonth = monthShifts.filter(s => (s.weekday || s.defaultWeekday) !== s.defaultWeekday);
+                text += `\nGesamt: ${stats.activeShifts} Dienste = *${formatEuro(stats.totalAmount)}*`;
+                if (stats.canceledCount > 0) {
+                    text += `\n(Ausgefallen: ${stats.canceledCount})`;
+                }
+                if (shiftedInMonth.length > 0) {
+                    text += `\n(Wochentag verschoben: ${shiftedInMonth.map(s => `${s.dateShort} → ${s.weekday}`).join(', ')})`;
+                }
+
+                copyTextToClipboard(text, `${monthConfig.fullLabel} kopiert`);
+            });
+
+            document.getElementById('copyGlobalBtn').addEventListener('click', () => {
+                const stats = calculateStats(appState.shifts);
+                let text = `🐴 *Stallhilfe Gesamt (Dez 26 – Jun 27)*\n`;
+                text += `(Satz: ${formatEuro(appState.rate)} / Dienst)\n\n`;
+                PEOPLE.forEach(p => {
+                    const c = stats.counts[p];
+                    text += `• ${p}: ${c} ${c === 1 ? 'Dienst' : 'Dienste'} = *${formatEuro(c * appState.rate)}*\n`;
+                });
+                text += `\nGesamt: ${stats.activeShifts} Dienste = *${formatEuro(stats.totalAmount)}*`;
+                if (stats.canceledCount > 0) {
+                    text += `\n(Ausgefallen: ${stats.canceledCount})`;
+                }
+
+                copyTextToClipboard(text, 'Gesamtabrechnung kopiert');
+            });
+
+            const modal = document.getElementById('resetModal');
+            document.getElementById('openResetModalBtn').addEventListener('click', () => {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            });
+            document.getElementById('cancelResetBtn').addEventListener('click', () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            });
+            document.getElementById('confirmResetBtn').addEventListener('click', () => {
+                localStorage.removeItem(STORAGE_KEY);
+                localStorage.removeItem('stallhilfe_dienstplan_v1');
+                appState = {
+                    rate: DEFAULT_RATE,
+                    activeTab: '2026-12',
+                    openNoteId: null,
+                    shifts: generateDefaultShifts()
+                };
+                saveState();
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                renderAll();
+                showToast('Plan zurückgesetzt');
+            });
+        }
+
+        loadState();
+        setupEvents();
+        renderAll();
+    </script>
+</body>
+</html>
