@@ -6,7 +6,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Stallhilfe Dienstplan</title>
+    <!-- Tailwind CSS via CDN für responsive Gestaltung -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font für klare Lesbarkeit und Tabular Numerals -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
@@ -21,6 +23,17 @@
                             dark: '#22452A',
                             light: '#EBF3ED',
                         },
+                        sage: {
+                            DEFAULT: '#4D7C5B',
+                            light: '#DFEEE4',
+                            border: '#6EA07D',
+                            text: '#1B3D26',
+                        },
+                        swapped: {
+                            bg: '#15803D',
+                            text: '#FFFFFF',
+                            border: '#14532D',
+                        },
                         cream: {
                             DEFAULT: '#FFFDF8',
                             dark: '#F5EFE2',
@@ -31,12 +44,14 @@
         }
     </script>
     <style>
+        /* Grundlayout und Tabular Numbers für saubere Preis- und Zählerdarstellung */
         body {
             background-color: #F8F7F4;
             color: #1F2937;
             -webkit-tap-highlight-color: transparent;
             font-variant-numeric: tabular-nums;
         }
+        /* Scrollbar für horizontale Monats-Tabs ausblenden */
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
@@ -44,29 +59,34 @@
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
+        /* Kompaktes 5-Spalten-Raster für jede Dienstzeile */
         .shift-grid {
             display: grid;
-            grid-template-columns: 70px 54px 1fr 26px 64px;
+            grid-template-columns: 74px 52px 1fr 24px 66px;
             align-items: center;
             gap: 4px;
         }
+        /* Benutzerdefinierte Pfeile für Select-Felder */
         select.compact-select {
             appearance: none;
             -webkit-appearance: none;
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%234B5563'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
             background-repeat: no-repeat;
-            background-position: right 0.45rem center;
-            background-size: 0.85rem;
-            padding-right: 1.5rem;
+            background-position: right 0.4rem center;
+            background-size: 0.8rem;
+            padding-right: 1.35rem;
         }
         select.day-select {
             appearance: none;
             -webkit-appearance: none;
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%234B5563'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
             background-repeat: no-repeat;
-            background-position: right 0.25rem center;
+            background-position: right 0.2rem center;
             background-size: 0.65rem;
-            padding-right: 0.95rem;
+            padding-right: 0.85rem;
+        }
+        select.day-select.is-swapped {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23FFFFFF'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
         }
         .shift-row {
             transition: background-color 0.15s ease, color 0.15s ease;
@@ -75,55 +95,80 @@
 </head>
 <body class="min-h-screen flex flex-col pb-20">
 
+    <!-- Oberer Header mit Satz-Feld, Sätze-Modal-Button, Gesamt-Button und Monats-Tabs -->
     <header class="bg-forest text-white sticky top-0 z-30 shadow-md">
-        <div class="max-w-lg mx-auto px-3 py-2 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-                <span class="text-base">🐴</span>
-                <h1 class="text-sm font-extrabold tracking-tight">Stallhilfe</h1>
+        <div class="max-w-lg mx-auto px-2.5 py-2 flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-base shrink-0">🐴</span>
+                <h1 class="text-sm font-extrabold tracking-tight truncate">Stallhilfe</h1>
             </div>
 
-            <div class="flex items-center gap-2">
-                <div class="flex items-center bg-forest-dark/90 border border-white/20 rounded-lg px-2 py-1">
-                    <label for="rateInput" class="text-[11px] text-emerald-100 mr-1">Satz:</label>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <!-- Standard-Satz pro Dienst in Euro -->
+                <div class="flex items-center bg-forest-dark/90 border border-white/20 rounded-lg px-1.5 py-1">
+                    <label for="rateInput" class="text-[10px] text-emerald-100 mr-1">Satz:</label>
                     <input
                         id="rateInput"
                         type="number"
                         step="0.50"
                         min="0"
                         inputmode="decimal"
-                        class="w-12 bg-transparent text-right font-bold text-xs text-white focus:outline-none border-b border-white/40 focus:border-white"
-                        aria-label="Preis pro Dienst in Euro"
+                        class="w-11 bg-transparent text-right font-bold text-xs text-white focus:outline-none border-b border-white/40 focus:border-white"
+                        aria-label="Standardpreis pro Dienst in Euro"
                     >
-                    <span class="text-[11px] font-semibold ml-0.5 text-emerald-100">€</span>
+                    <span class="text-[10px] font-semibold ml-0.5 text-emerald-100">€</span>
                 </div>
 
-                <button id="headerOverviewBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-400 text-stone-950 font-bold text-xs shadow-xs active:scale-95 transition-transform">
+                <!-- Button zum Öffnen des Modals für Personensätze & Schnee/Eis-Aufschlag -->
+                <button id="openRatesModalBtn" type="button" class="px-2 py-1 rounded-lg bg-forest-dark/90 border border-white/20 text-white font-bold text-[11px] active:scale-95 transition-transform" title="Sätze & Schnee/Eis-Aufschlag">
+                    👥
+                </button>
+
+                <!-- Button zum Wechseln in die Gesamtübersicht -->
+                <button id="headerOverviewBtn" type="button" class="px-2 py-1 rounded-lg bg-amber-400 text-stone-950 font-bold text-xs shadow-xs active:scale-95 transition-transform">
                     📊 Gesamt
                 </button>
             </div>
         </div>
 
+        <!-- Horizontale Navigationsleiste für die Monate -->
         <nav class="bg-forest-dark/70 border-t border-white/10">
             <div id="monthTabs" class="max-w-lg mx-auto flex overflow-x-auto no-scrollbar px-2 py-1.5 gap-1"></div>
         </nav>
     </header>
 
+    <!-- Hauptbereich -->
     <main class="flex-1 max-w-lg w-full mx-auto px-2.5 pt-2.5">
 
+        <!-- Monatsansicht -->
         <div id="monthViewContainer">
 
+            <!-- Aktionsleiste für Zusatztermin und 2-Tage-Vormonat-Regel -->
+            <div class="flex items-center justify-between gap-2 mb-2 px-0.5">
+                <button id="addSpecialShiftBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-forest text-white text-xs font-bold flex items-center gap-1 shadow-xs active:scale-95 transition-transform">
+                    <span>+ Zusatztermin</span>
+                </button>
+
+                <label class="flex items-center gap-1.5 text-[11px] font-semibold text-stone-700 bg-white border border-stone-200 rounded-lg px-2 py-1 cursor-pointer">
+                    <input id="pullFirstToPrevToggle" type="checkbox" class="rounded accent-forest">
+                    <span>1. in Vormonat (2-Tage-Paar)</span>
+                </label>
+            </div>
+
+            <!-- Kompakte Terminliste -->
             <div class="bg-white rounded-xl border border-stone-200 shadow-xs overflow-hidden mb-3">
-                <div class="shift-grid px-2.5 py-1.5 bg-forest text-white text-[11px] font-bold uppercase tracking-wider">
+                <div class="shift-grid px-2 py-1.5 bg-forest text-white text-[11px] font-bold uppercase tracking-wider">
                     <div>Datum</div>
                     <div class="text-center">Tag</div>
                     <div>Dienst</div>
-                    <div class="text-center" title="Notiz">💬</div>
+                    <div class="text-center" title="Notiz & Details">💬</div>
                     <div class="text-right">Betrag</div>
                 </div>
 
                 <div id="shiftsTableBody" class="divide-y divide-stone-100"></div>
             </div>
 
+            <!-- Monatsübersicht und WhatsApp-Kopierfunktion -->
             <section id="monthlySummarySection" class="bg-white rounded-xl border border-stone-200 shadow-xs overflow-hidden mb-4">
                 <div class="px-3 py-2 bg-forest-light border-b border-stone-200/80 flex items-center justify-between">
                     <h2 id="summaryTitle" class="text-xs font-extrabold text-forest-dark uppercase tracking-wide">
@@ -152,12 +197,13 @@
             </section>
         </div>
 
+        <!-- Gesamtübersicht aller Monate -->
         <section id="globalOverviewContainer" class="hidden space-y-3 pb-4">
             <div class="bg-white rounded-xl border border-stone-200 shadow-xs p-3">
                 <div class="flex items-center justify-between mb-2.5">
                     <div>
                         <h2 class="text-sm font-extrabold text-forest-dark">Gesamtübersicht (Dez 26 – Jun 27)</h2>
-                        <p class="text-[11px] text-stone-500">Alle 116 Termine im Überblick</p>
+                        <p id="globalCountSubtitle" class="text-[11px] text-stone-500">Alle Termine im Überblick</p>
                     </div>
                     <button id="backToMonthBtn" type="button" class="px-2.5 py-1 rounded-lg bg-forest-light text-forest text-xs font-bold">
                         ← Zum Plan
@@ -201,18 +247,20 @@
 
     </main>
 
+    <!-- Fixe untere Zusammenfassungsleiste -->
     <div id="stickyBottomBar" class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-xs border-t border-stone-200 shadow-lg">
         <div class="max-w-lg mx-auto px-3 py-2 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-                <span id="bottomMonthLabel" class="text-xs font-bold text-stone-700">Dez 26:</span>
-                <span id="bottomSummaryText" class="text-xs font-extrabold text-forest-dark">12 Dienste · 120,00 €</span>
+            <div class="flex items-center gap-2 min-w-0">
+                <span id="bottomMonthLabel" class="text-xs font-bold text-stone-700 shrink-0">Dez 26:</span>
+                <span id="bottomSummaryText" class="text-xs font-extrabold text-forest-dark truncate">12 Dienste · 120,00 €</span>
             </div>
-            <button id="jumpToSummaryBtn" type="button" class="px-3 py-1.5 rounded-lg bg-forest text-white text-xs font-bold flex items-center gap-1 active:scale-95 transition-transform">
+            <button id="jumpToSummaryBtn" type="button" class="px-3 py-1.5 rounded-lg bg-forest text-white text-xs font-bold flex items-center gap-1 active:scale-95 transition-transform shrink-0">
                 <span>↓ Abrechnung</span>
             </button>
         </div>
     </div>
 
+    <!-- Toast-Benachrichtigung -->
     <div id="toast" class="fixed bottom-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
         <div class="bg-stone-900/95 text-white text-xs font-medium px-3.5 py-2 rounded-full shadow-lg flex items-center gap-1.5 whitespace-nowrap">
             <span class="text-emerald-400">✓</span>
@@ -220,11 +268,98 @@
         </div>
     </div>
 
+    <!-- Modal: Sätze & Schnee/Eis-Aufschlag -->
+    <div id="ratesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-4 shadow-xl border border-stone-200 space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-stone-900">Sätze & Schnee/Eis-Aufschlag</h3>
+                <button id="closeRatesModalBtn" type="button" class="text-stone-400 hover:text-stone-700 text-sm font-bold px-1">✕</button>
+            </div>
+            <p class="text-[11px] text-stone-500 leading-relaxed">
+                Leer lassen = verwendet den allgemeinen Satz oben. Zusätzlich kannst du bei jedem einzelnen Termin direkt den Preis anpassen oder „Schnee/Eis“ setzen.
+            </p>
+
+            <div class="bg-sage-light border border-sage-border rounded-xl p-2.5 flex items-center justify-between gap-2">
+                <label for="snowBonusInput" class="text-xs font-bold text-sage-text">❄️ Schnee/Eis-Aufschlag (€):</label>
+                <input id="snowBonusInput" type="number" step="0.50" min="0" inputmode="decimal"
+                    class="w-20 rounded-lg border border-sage-border bg-white px-2 py-1 text-right text-xs font-extrabold text-sage-text">
+            </div>
+
+            <div id="personRatesInputs" class="grid grid-cols-2 gap-2"></div>
+
+            <div class="flex gap-2 pt-1">
+                <button id="clearPersonRatesBtn" type="button" class="px-3 py-2 rounded-lg bg-stone-100 text-stone-700 text-xs font-bold">
+                    Alle auf Standard
+                </button>
+                <button id="saveRatesModalBtn" type="button" class="flex-1 py-2 px-3 rounded-lg bg-forest text-white text-xs font-bold">
+                    Übernehmen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Zusatztermin anlegen -->
+    <div id="addShiftModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+        <div class="bg-white rounded-2xl max-w-xs w-full p-4 shadow-xl border border-stone-200 space-y-3">
+            <h3 class="text-sm font-extrabold text-stone-900">Zusatztermin anlegen</h3>
+
+            <div>
+                <label class="block text-[11px] font-bold text-stone-600 mb-1">Datum</label>
+                <input id="newShiftDate" type="date" class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs font-bold text-stone-800">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-[11px] font-bold text-stone-600 mb-1">Wochentag</label>
+                    <select id="newShiftWeekday" class="w-full rounded-lg border border-stone-300 px-2 py-1.5 text-xs font-bold text-stone-800 bg-white">
+                        <option value="Mo">Mo</option>
+                        <option value="Di">Di</option>
+                        <option value="Mi">Mi</option>
+                        <option value="Do">Do</option>
+                        <option value="Fr">Fr</option>
+                        <option value="Sa">Sa</option>
+                        <option value="So">So</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-stone-600 mb-1">Person</label>
+                    <select id="newShiftPerson" class="w-full rounded-lg border border-stone-300 px-2 py-1.5 text-xs font-bold text-stone-800 bg-white">
+                        <option value="Birgitt">Birgitt</option>
+                        <option value="Sophie">Sophie</option>
+                        <option value="Madlen">Madlen</option>
+                        <option value="Kerstin">Kerstin</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-[11px] font-bold text-stone-600 mb-1">Betrag (€)</label>
+                <input id="newShiftRate" type="number" step="0.50" min="0" inputmode="decimal" class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs font-bold text-stone-800">
+            </div>
+
+            <div>
+                <label class="block text-[11px] font-bold text-stone-600 mb-1">Notiz (optional)</label>
+                <input id="newShiftNote" type="text" placeholder="z. B. Vertretung / Schnee" class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs text-stone-800">
+            </div>
+
+            <div class="flex gap-2 pt-1">
+                <button id="cancelAddShiftBtn" type="button" class="flex-1 py-2 px-3 rounded-lg bg-stone-100 text-stone-700 text-xs font-bold">
+                    Abbrechen
+                </button>
+                <button id="confirmAddShiftBtn" type="button" class="flex-1 py-2 px-3 rounded-lg bg-forest text-white text-xs font-bold">
+                    Hinzufügen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bestätigungs-Modal für Zurücksetzen -->
     <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
         <div class="bg-white rounded-2xl max-w-xs w-full p-4 shadow-xl border border-stone-200">
             <h3 class="text-sm font-extrabold text-stone-900 mb-1">Plan zurücksetzen?</h3>
             <p class="text-xs text-stone-600 leading-relaxed mb-3.5">
-                Alle Tausche, Ausfälle („fällt aus“) und Notizen werden auf den Standardplan (10,00 €) zurückgesetzt.
+                Alle Tausche, Ausfälle, Sondertermine, Datumsänderungen, Einzelpreise und Notizen werden auf den Standardplan zurückgesetzt.
             </p>
             <div class="flex gap-2">
                 <button id="cancelResetBtn" type="button" class="flex-1 py-2 px-3 rounded-lg bg-stone-100 text-stone-700 text-xs font-bold">
@@ -238,11 +373,13 @@
     </div>
 
     <script>
-        const STORAGE_KEY = 'stallhilfe_dienstplan_compact_v1';
+        // Konstanten und Grundkonfiguration
+        const STORAGE_KEY = 'stallhilfe_dienstplan_v11';
         const DEFAULT_RATE = 10.00;
         const PEOPLE = ['Birgitt', 'Sophie', 'Madlen', 'Kerstin'];
         const STATUS_OPTIONS = ['Birgitt', 'Sophie', 'Madlen', 'Kerstin', 'fällt aus'];
 
+        // Reguläre Wochentagszuordnung (1 = Mo, 2 = Di, 5 = Fr, 6 = Sa)
         const REGULAR_ASSIGNMENTS = {
             1: 'Madlen',
             2: 'Kerstin',
@@ -263,6 +400,22 @@
             { id: '2027-06', label: 'Jun 27', fullLabel: 'Juni 2027' },
         ];
 
+        // Hilfsfunktion zur Erzeugung einheitlicher Datumsformate
+        function dateObjToParts(d) {
+            const yyyy = d.getFullYear();
+            const yy = String(yyyy).slice(-2);
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return {
+                isoDate: `${yyyy}-${mm}-${dd}`,
+                calendarMonthId: `${yyyy}-${mm}`,
+                dateShort: `${dd}.${mm}.${yy}`,
+                dateFull: `${dd}.${mm}.${yyyy}`,
+                weekday: WEEKDAY_SHORT[d.getDay()]
+            };
+        }
+
+        // Generiert den regulären Dienstplan vom 11.12.2026 bis 30.06.2027
         function generateDefaultShifts() {
             const shifts = [];
             const startDate = new Date(2026, 11, 11, 12, 0, 0);
@@ -272,20 +425,21 @@
             while (current <= endDate) {
                 const dayOfWeek = current.getDay();
                 if (REGULAR_ASSIGNMENTS[dayOfWeek]) {
-                    const yyyy = current.getFullYear();
-                    const yy = String(yyyy).slice(-2);
-                    const mm = String(current.getMonth() + 1).padStart(2, '0');
-                    const dd = String(current.getDate()).padStart(2, '0');
-
+                    const parts = dateObjToParts(current);
                     shifts.push({
-                        id: `${yyyy}-${mm}-${dd}`,
-                        monthId: `${yyyy}-${mm}`,
-                        dateShort: `${dd}.${mm}.${yy}`,
-                        dateFull: `${dd}.${mm}.${yyyy}`,
-                        defaultWeekday: WEEKDAY_SHORT[dayOfWeek],
-                        weekday: WEEKDAY_SHORT[dayOfWeek],
+                        id: parts.isoDate,
+                        isoDate: parts.isoDate,
+                        calendarMonthId: parts.calendarMonthId,
+                        monthId: parts.calendarMonthId,
+                        dateShort: parts.dateShort,
+                        dateFull: parts.dateFull,
+                        defaultWeekday: parts.weekday,
+                        weekday: parts.weekday,
                         regularPerson: REGULAR_ASSIGNMENTS[dayOfWeek],
                         assignedTo: REGULAR_ASSIGNMENTS[dayOfWeek],
+                        customRate: null,
+                        snowIce: false,
+                        isExtra: false,
                         note: ''
                     });
                 }
@@ -294,35 +448,115 @@
             return shifts;
         }
 
+        // Liefert das heutige Datum im Format YYYY-MM-DD
+        function getTodayIso() {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        // Ermittelt den passenden Monats-Tab für das aktuelle Datum (Fallback: 2026-12)
+        function getCurrentMonthTab() {
+            const todayIso = getTodayIso();
+            const currentYm = todayIso.slice(0, 7);
+            if (MONTHS_CONFIG.some(m => m.id === currentYm)) {
+                return currentYm;
+            }
+            return MONTHS_CONFIG[0].id;
+        }
+
+        // Zentraler Anwendungszustand
         let appState = {
             rate: DEFAULT_RATE,
-            activeTab: '2026-12',
+            personRates: { Birgitt: null, Sophie: null, Madlen: null, Kerstin: null },
+            snowBonus: 2.50,
+            pullFirstToPrev: true,
+            activeTab: null,
             openNoteId: null,
             shifts: []
         };
 
+        // Sortiert Dienste chronologisch und zieht bei Bedarf den 1. eines Monats in den Vormonat (bei Fr->Sa oder Mo->Di Paar)
+        function applyMonthGrouping(shifts, pullFirstToPrev) {
+            shifts.sort((a, b) => {
+                const dateCmp = String(a.isoDate).localeCompare(String(b.isoDate));
+                if (dateCmp !== 0) return dateCmp;
+                if (Boolean(a.isExtra) !== Boolean(b.isExtra)) return a.isExtra ? 1 : -1;
+                return String(a.id).localeCompare(String(b.id));
+            });
+
+            const prevPairMap = {};
+            for (let i = 0; i < shifts.length - 1; i++) {
+                const s1 = shifts[i];
+                const s2 = shifts[i + 1];
+                const d1 = new Date(s1.isoDate + 'T12:00:00');
+                const d2 = new Date(s2.isoDate + 'T12:00:00');
+                const diffDays = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+                const w1 = s1.weekday || s1.defaultWeekday;
+                const w2 = s2.weekday || s2.defaultWeekday;
+                if (diffDays === 1 && ((w1 === 'Fr' && w2 === 'Sa') || (w1 === 'Mo' && w2 === 'Di'))) {
+                    prevPairMap[s2.id] = s1.id;
+                }
+            }
+
+            shifts.forEach(s => {
+                s.pairedWithPrevId = prevPairMap[s.id] || null;
+                if (pullFirstToPrev && s.isoDate.endsWith('-01') && prevPairMap[s.id]) {
+                    const prevShift = shifts.find(x => x.id === prevPairMap[s.id]);
+                    s.monthId = prevShift ? prevShift.monthId : s.calendarMonthId;
+                    s.pulledToPrevMonth = s.monthId !== s.calendarMonthId;
+                } else {
+                    s.monthId = s.calendarMonthId;
+                    s.pulledToPrevMonth = false;
+                }
+            });
+        }
+
+        // Lädt gespeicherte Daten aus localStorage oder erzeugt den Standardplan
         function loadState() {
             try {
-                const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('stallhilfe_dienstplan_v1');
+                const saved = localStorage.getItem(STORAGE_KEY);
                 if (saved) {
                     const parsed = JSON.parse(saved);
-                    if (parsed && Array.isArray(parsed.shifts) && parsed.shifts.length === 116) {
-                        const defaultList = generateDefaultShifts();
+                    if (parsed && Array.isArray(parsed.shifts) && parsed.shifts.length >= 1) {
                         appState.rate = typeof parsed.rate === 'number' ? parsed.rate : DEFAULT_RATE;
-                        appState.activeTab = parsed.activeTab || '2026-12';
-                        appState.shifts = defaultList.map((def, idx) => {
-                            const old = parsed.shifts[idx];
-                            const validWeekday = old && WEEKDAY_OPTIONS.includes(old.weekday)
-                                ? old.weekday
-                                : def.defaultWeekday;
-                            return old ? {
-                                ...def,
-                                weekday: validWeekday,
-                                assignedTo: old.assignedTo || def.regularPerson,
-                                note: old.note || ''
-                            } : def;
+                        appState.snowBonus = typeof parsed.snowBonus === 'number' ? parsed.snowBonus : 2.50;
+                        appState.pullFirstToPrev = typeof parsed.pullFirstToPrev === 'boolean' ? parsed.pullFirstToPrev : true;
+                        appState.personRates = Object.assign({ Birgitt: null, Sophie: null, Madlen: null, Kerstin: null }, parsed.personRates || {});
+                        appState.shifts = parsed.shifts.map(s => {
+                            let normIso = '';
+                            if (typeof s.isoDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.isoDate.trim())) {
+                                normIso = s.isoDate.trim();
+                            } else if (typeof s.dateShort === 'string' && /^\d{2}\.\d{2}\.\d{2}$/.test(s.dateShort.trim())) {
+                                const [dd, mm, yy] = s.dateShort.trim().split('.');
+                                normIso = `20${yy}-${mm}-${dd}`;
+                            } else if (typeof s.dateFull === 'string' && /^\d{2}\.\d{2}\.\d{4}$/.test(s.dateFull.trim())) {
+                                const [dd, mm, yyyy] = s.dateFull.trim().split('.');
+                                normIso = `${yyyy}-${mm}-${dd}`;
+                            }
+                            const d = normIso ? new Date(normIso + 'T12:00:00') : null;
+                            const parts = d && !isNaN(d.getTime()) ? dateObjToParts(d) : null;
+                            return {
+                                id: s.id || (parts ? parts.isoDate : String(Math.random())),
+                                isoDate: parts ? parts.isoDate : '2026-12-11',
+                                calendarMonthId: s.calendarMonthId || (parts ? parts.calendarMonthId : (s.monthId || '2026-12')),
+                                monthId: s.monthId || (parts ? parts.calendarMonthId : '2026-12'),
+                                dateShort: s.dateShort || (parts ? parts.dateShort : '11.12.26'),
+                                dateFull: s.dateFull || (parts ? parts.dateFull : '11.12.2026'),
+                                defaultWeekday: s.defaultWeekday || (parts ? parts.weekday : 'Fr'),
+                                weekday: WEEKDAY_OPTIONS.includes(s.weekday) ? s.weekday : (parts ? parts.weekday : 'Fr'),
+                                regularPerson: s.regularPerson || 'Sophie',
+                                assignedTo: s.assignedTo || s.regularPerson || 'Sophie',
+                                customRate: typeof s.customRate === 'number' ? s.customRate : null,
+                                snowIce: Boolean(s.snowIce),
+                                isExtra: Boolean(s.isExtra),
+                                note: s.note || ''
+                            };
                         });
-                        saveState();
+                        applyMonthGrouping(appState.shifts, appState.pullFirstToPrev);
+                        appState.activeTab = getCurrentMonthTab();
                         return;
                     }
                 }
@@ -330,14 +564,19 @@
                 console.error('Fehler beim Laden:', e);
             }
             appState.shifts = generateDefaultShifts();
+            applyMonthGrouping(appState.shifts, appState.pullFirstToPrev);
+            appState.activeTab = getCurrentMonthTab();
             saveState();
         }
 
+        // Speichert den aktuellen Zustand in localStorage
         function saveState() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify({
                     rate: appState.rate,
-                    activeTab: appState.activeTab,
+                    personRates: appState.personRates,
+                    snowBonus: appState.snowBonus,
+                    pullFirstToPrev: appState.pullFirstToPrev,
                     shifts: appState.shifts
                 }));
             } catch (e) {
@@ -345,6 +584,23 @@
             }
         }
 
+        // Berechnet den Betrag für einen einzelnen Dienst unter Berücksichtigung von Ausfall, Personensatz, Einzelpreis und Schnee/Eis
+        function getShiftAmount(shift) {
+            if (shift.assignedTo === 'fällt aus') return 0;
+            let base = appState.rate;
+            if (PEOPLE.includes(shift.assignedTo) && typeof appState.personRates[shift.assignedTo] === 'number') {
+                base = appState.personRates[shift.assignedTo];
+            }
+            if (typeof shift.customRate === 'number') {
+                base = shift.customRate;
+            }
+            if (shift.snowIce) {
+                base += appState.snowBonus;
+            }
+            return Math.max(0, base);
+        }
+
+        // Formatiert Beträge im deutschen Format (z. B. "30,00 €")
         function formatEuro(amount) {
             return amount.toLocaleString('de-DE', {
                 minimumFractionDigits: 2,
@@ -352,6 +608,7 @@
             }) + ' €';
         }
 
+        // Zeigt eine kurze Toast-Nachricht an
         let toastTimer = null;
         function showToast(msg) {
             const toast = document.getElementById('toast');
@@ -365,6 +622,7 @@
             }, 1800);
         }
 
+        // Kopiert Text zuverlässig über ein temporäres Textarea-Element in die Zwischenablage
         function copyTextToClipboard(text, msg) {
             const ta = document.createElement('textarea');
             ta.value = text;
@@ -381,23 +639,31 @@
             document.body.removeChild(ta);
         }
 
+        // Aggregiert Dienstanzahl und Summen pro Person sowie Ausfälle und Gesamtsumme
         function calculateStats(shiftsList) {
             const counts = { Birgitt: 0, Sophie: 0, Madlen: 0, Kerstin: 0 };
+            const personAmounts = { Birgitt: 0, Sophie: 0, Madlen: 0, Kerstin: 0 };
             let canceledCount = 0;
+            let totalAmount = 0;
 
             shiftsList.forEach(s => {
                 if (s.assignedTo === 'fällt aus') {
                     canceledCount++;
-                } else if (counts.hasOwnProperty(s.assignedTo)) {
-                    counts[s.assignedTo]++;
+                } else {
+                    const amt = getShiftAmount(s);
+                    totalAmount += amt;
+                    if (counts.hasOwnProperty(s.assignedTo)) {
+                        counts[s.assignedTo]++;
+                        personAmounts[s.assignedTo] += amt;
+                    }
                 }
             });
 
             const activeShifts = shiftsList.length - canceledCount;
-            const totalAmount = activeShifts * appState.rate;
-            return { counts, canceledCount, activeShifts, totalAmount };
+            return { counts, personAmounts, canceledCount, activeShifts, totalAmount };
         }
 
+        // Rendert die Monats-Tabs und den Gesamt-Button im Header
         function renderTabs() {
             const container = document.getElementById('monthTabs');
             container.innerHTML = '';
@@ -415,7 +681,6 @@
                 btn.addEventListener('click', () => {
                     appState.activeTab = m.id;
                     appState.openNoteId = null;
-                    saveState();
                     renderAll();
                 });
                 container.appendChild(btn);
@@ -423,17 +688,20 @@
 
             const headerOverviewBtn = document.getElementById('headerOverviewBtn');
             if (appState.activeTab === 'overview') {
-                headerOverviewBtn.className = 'px-2.5 py-1 rounded-lg bg-white text-forest-dark font-extrabold text-xs shadow-xs';
+                headerOverviewBtn.className = 'px-2 py-1 rounded-lg bg-white text-forest-dark font-extrabold text-xs shadow-xs';
                 headerOverviewBtn.textContent = '📅 Plan';
             } else {
-                headerOverviewBtn.className = 'px-2.5 py-1 rounded-lg bg-amber-400 text-stone-950 font-bold text-xs shadow-xs';
+                headerOverviewBtn.className = 'px-2 py-1 rounded-lg bg-amber-400 text-stone-950 font-bold text-xs shadow-xs';
                 headerOverviewBtn.textContent = '📊 Gesamt';
             }
         }
 
+        // Rendert die kompakten Dienstzeilen inklusive Detail-/Notizbereich
         function renderCompactShifts(monthShifts) {
             const tbody = document.getElementById('shiftsTableBody');
             tbody.innerHTML = '';
+
+            const todayIso = getTodayIso();
 
             monthShifts.forEach((shift, idx) => {
                 const isCanceled = shift.assignedTo === 'fällt aus';
@@ -441,75 +709,85 @@
                 const currentWeekday = shift.weekday || shift.defaultWeekday;
                 const defaultWeekday = shift.defaultWeekday;
                 const isShifted = currentWeekday !== defaultWeekday;
-                const amount = isCanceled ? 0 : appState.rate;
+                const amount = getShiftAmount(shift);
                 const isNoteOpen = appState.openNoteId === shift.id;
                 const hasNote = shift.note && shift.note.trim().length > 0;
+                const isToday = shift.isoDate === todayIso;
+                const isExtra = Boolean(shift.isExtra);
 
                 let rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-stone-50/60';
                 if (isCanceled) {
                     rowBg = 'bg-gray-200/90 text-gray-500';
-                } else if (isSwap) {
+                } else if (isSwap || isExtra) {
                     rowBg = 'bg-amber-100/80';
                 }
 
                 const wrapper = document.createElement('div');
+                wrapper.id = `shift-row-${shift.id}`;
                 wrapper.className = `shift-row ${rowBg}`;
 
                 const row = document.createElement('div');
-                row.className = 'shift-grid px-2 py-1 min-h-[42px]';
+                row.className = 'shift-grid px-2 py-1 min-h-[44px]';
 
+                // 1. Datum + Kennzeichen (Heute / Sonder / 1. Vormonat)
                 const dateCell = document.createElement('div');
-                dateCell.className = `text-xs font-bold tracking-tight ${isCanceled ? 'line-through text-gray-500' : 'text-stone-800'}`;
-                dateCell.textContent = shift.dateShort;
+                dateCell.className = 'flex flex-col justify-center min-w-0';
+
+                const dateText = document.createElement('span');
+                dateText.className = `text-xs font-bold tracking-tight ${isCanceled ? 'line-through text-gray-500' : 'text-stone-800'}`;
+                dateText.textContent = shift.dateShort;
+                dateCell.appendChild(dateText);
+
+                if (isToday || shift.pulledToPrevMonth || isExtra) {
+                    const badge = document.createElement('span');
+                    if (isToday) {
+                        badge.className = 'text-[9px] font-extrabold text-forest leading-tight';
+                        badge.textContent = '● Heute';
+                    } else if (isExtra) {
+                        badge.className = 'text-[9px] font-extrabold text-amber-900 leading-tight';
+                        badge.textContent = 'Sonder';
+                    } else if (shift.pulledToPrevMonth) {
+                        badge.className = 'text-[9px] font-bold text-sage-text leading-tight';
+                        badge.textContent = '1. Vormonat';
+                    }
+                    dateCell.appendChild(badge);
+                }
                 row.appendChild(dateCell);
 
+                // 2. Wochentag-Dropdown (hervorgehoben bei Änderung)
                 const dayCell = document.createElement('div');
                 dayCell.className = 'relative flex items-center justify-center';
 
                 const daySelect = document.createElement('select');
-                daySelect.className = `day-select w-full h-7 rounded px-1.5 text-[11px] font-bold border focus:outline-none focus:ring-2 focus:ring-forest/40 ${
+                daySelect.className = `day-select w-full h-7 rounded px-1 text-[11px] font-extrabold border focus:outline-none focus:ring-2 focus:ring-forest/40 ${
                     isCanceled
                         ? 'bg-gray-300/80 border-gray-400/50 text-gray-500 line-through'
                         : isShifted
-                            ? 'bg-sky-100 border-sky-400 text-sky-950'
+                            ? 'is-swapped bg-swapped-bg border-swapped-border text-swapped-text shadow-2xs'
                             : 'bg-forest-light border-forest/20 text-forest-dark'
                 }`;
-                daySelect.setAttribute(
-                    'aria-label',
-                    `Wochentag am ${shift.dateFull} (Standard: ${defaultWeekday})`
-                );
+                daySelect.setAttribute('aria-label', `Wochentag am ${shift.dateFull}`);
 
                 WEEKDAY_OPTIONS.forEach(wd => {
                     const option = document.createElement('option');
                     option.value = wd;
-                    option.textContent = wd === defaultWeekday ? `${wd} (Std)` : wd;
+                    option.textContent = wd;
                     if (currentWeekday === wd) option.selected = true;
                     daySelect.appendChild(option);
                 });
 
                 daySelect.addEventListener('change', (e) => {
                     shift.weekday = e.target.value;
+                    applyMonthGrouping(appState.shifts, appState.pullFirstToPrev);
                     saveState();
                     renderAll();
-                    if (shift.weekday !== defaultWeekday) {
-                        showToast(`${shift.dateShort}: Wochentag auf ${shift.weekday} verschoben`);
-                    } else {
-                        showToast(`${shift.dateShort}: Wochentag wieder auf ${defaultWeekday}`);
-                    }
+                    showToast(`${shift.dateShort}: Tag auf ${shift.weekday}`);
                 });
 
                 dayCell.appendChild(daySelect);
-
-                if (isShifted) {
-                    const shiftDot = document.createElement('span');
-                    shiftDot.className = `w-2 h-2 rounded-full ring-1 ring-white shrink-0 -ml-1 ${
-                        isCanceled ? 'bg-gray-500' : 'bg-sky-600'
-                    }`;
-                    dayCell.appendChild(shiftDot);
-                }
-
                 row.appendChild(dayCell);
 
+                // 3. Dienst/Person-Dropdown mit Tausch- und Ausfall-Markierung
                 const selectCell = document.createElement('div');
                 selectCell.className = 'flex flex-col justify-center min-w-0';
 
@@ -550,31 +828,37 @@
 
                 selectCell.appendChild(select);
 
-                if (isShifted) {
-                    const shiftedHint = document.createElement('span');
-                    shiftedHint.className = `text-[9px] font-semibold leading-tight mt-0.5 truncate ${
-                        isCanceled ? 'text-gray-500' : 'text-sky-700'
-                    }`;
-                    shiftedHint.textContent = `verschoben (Std: ${defaultWeekday})`;
-                    selectCell.appendChild(shiftedHint);
+                // Sub-Hinweise unterhalb der Auswahl (Tag geändert, Schnee/Eis, Einzelpreis)
+                const subHints = [];
+                if (isShifted) subHints.push(`Tag geändert (statt ${defaultWeekday})`);
+                if (shift.snowIce) subHints.push(`❄️ +${appState.snowBonus.toFixed(2).replace('.', ',')}€`);
+                if (typeof shift.customRate === 'number' && Math.abs(shift.customRate - appState.rate) > 0.001) {
+                    subHints.push(`Einzelpreis`);
+                }
+                if (subHints.length > 0) {
+                    const hintEl = document.createElement('span');
+                    hintEl.className = `text-[9px] font-semibold leading-tight mt-0.5 truncate ${isShifted ? 'text-swapped-bg font-bold' : 'text-sage-text'}`;
+                    hintEl.textContent = subHints.join(' · ');
+                    selectCell.appendChild(hintEl);
                 }
 
                 row.appendChild(selectCell);
 
+                // 4. Detail/Notiz-Button ('+' / '•')
                 const noteBtnCell = document.createElement('div');
                 noteBtnCell.className = 'flex items-center justify-center';
 
                 const noteBtn = document.createElement('button');
                 noteBtn.type = 'button';
-                noteBtn.setAttribute('aria-label', `Notiz für ${shift.dateShort}`);
+                noteBtn.setAttribute('aria-label', `Details & Notiz für ${shift.dateShort}`);
                 noteBtn.className = `w-6 h-6 rounded flex items-center justify-center text-xs font-bold transition-colors ${
-                    hasNote
+                    hasNote || shift.snowIce || typeof shift.customRate === 'number'
                         ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                         : isNoteOpen
                             ? 'bg-stone-200 text-stone-800'
                             : 'text-stone-400 hover:bg-stone-100 hover:text-stone-700'
                 }`;
-                noteBtn.textContent = hasNote ? '•' : '+';
+                noteBtn.textContent = (hasNote || shift.snowIce || typeof shift.customRate === 'number') ? '•' : '+';
                 noteBtn.addEventListener('click', () => {
                     appState.openNoteId = appState.openNoteId === shift.id ? null : shift.id;
                     renderAll();
@@ -583,44 +867,141 @@
                 noteBtnCell.appendChild(noteBtn);
                 row.appendChild(noteBtnCell);
 
+                // 5. Betrag-Button
                 const amountCell = document.createElement('div');
-                amountCell.className = `text-right text-xs font-extrabold ${
+                amountCell.className = 'flex flex-col items-end justify-center';
+
+                const amountBtn = document.createElement('button');
+                amountBtn.type = 'button';
+                amountBtn.title = 'Preis für diesen Tag/Dienst anpassen';
+                amountBtn.className = `text-right text-xs font-extrabold underline decoration-dotted underline-offset-2 ${
                     isCanceled ? 'line-through text-gray-500' : 'text-forest-dark'
                 }`;
-                amountCell.textContent = formatEuro(amount);
+                amountBtn.textContent = formatEuro(amount);
+                amountBtn.addEventListener('click', () => {
+                    appState.openNoteId = appState.openNoteId === shift.id ? null : shift.id;
+                    renderAll();
+                });
+                amountCell.appendChild(amountBtn);
                 row.appendChild(amountCell);
 
                 wrapper.appendChild(row);
 
+                // Aufklappbarer Detailbereich mit Datum, Einzelpreis, Schnee/Eis-Button, Löschen (bei Zusatzterminen) und Notiz
                 if (isNoteOpen || hasNote) {
-                    const noteBar = document.createElement('div');
-                    noteBar.className = 'px-2.5 pb-1.5 pt-0.5 flex items-center gap-1.5';
+                    const detailPanel = document.createElement('div');
+                    detailPanel.className = 'px-2.5 pb-2 pt-1 bg-stone-50/90 border-t border-stone-100 space-y-1.5';
 
-                    const input = document.createElement('input');
-                    input.type = 'text';
-                    input.value = shift.note || '';
-                    input.placeholder = isCanceled ? 'Grund für Ausfall...' : 'Kurze Notiz...';
-                    input.className = `w-full rounded-md px-2 py-1 text-[11px] border focus:outline-none focus:ring-1 focus:ring-forest ${
-                        isCanceled
-                            ? 'bg-gray-100 border-gray-300 text-gray-600'
-                            : 'bg-white border-stone-200 text-stone-700'
+                    const topControls = document.createElement('div');
+                    topControls.className = 'flex flex-wrap items-center gap-1.5 text-[11px]';
+
+                    const dateInput = document.createElement('input');
+                    dateInput.type = 'date';
+                    dateInput.value = shift.isoDate;
+                    dateInput.className = 'rounded border border-stone-300 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-stone-800';
+                    dateInput.addEventListener('change', (e) => {
+                        if (!e.target.value) return;
+                        const d = new Date(e.target.value + 'T12:00:00');
+                        if (isNaN(d.getTime())) return;
+                        const parts = dateObjToParts(d);
+                        shift.isoDate = parts.isoDate;
+                        shift.calendarMonthId = parts.calendarMonthId;
+                        shift.dateShort = parts.dateShort;
+                        shift.dateFull = parts.dateFull;
+                        shift.defaultWeekday = parts.weekday;
+                        shift.weekday = parts.weekday;
+                        applyMonthGrouping(appState.shifts, appState.pullFirstToPrev);
+                        saveState();
+                        renderAll();
+                        showToast(`Datum geändert auf ${shift.dateShort}`);
+                    });
+                    topControls.appendChild(dateInput);
+
+                    const rateWrap = document.createElement('div');
+                    rateWrap.className = 'flex items-center gap-1 bg-white border border-stone-300 rounded px-1.5 py-0.5';
+                    const rateLbl = document.createElement('span');
+                    rateLbl.className = 'text-[10px] text-stone-500';
+                    rateLbl.textContent = 'Preis €:';
+                    const customRateInput = document.createElement('input');
+                    customRateInput.type = 'number';
+                    customRateInput.step = '0.50';
+                    customRateInput.min = '0';
+                    customRateInput.inputmode = 'decimal';
+                    customRateInput.placeholder = appState.rate.toFixed(2);
+                    customRateInput.value = typeof shift.customRate === 'number' ? shift.customRate : '';
+                    customRateInput.className = 'w-12 text-right font-bold text-[11px] text-stone-800 focus:outline-none';
+                    customRateInput.addEventListener('change', (e) => {
+                        const raw = e.target.value.trim().replace(',', '.');
+                        if (raw === '') {
+                            shift.customRate = null;
+                        } else {
+                            const num = parseFloat(raw);
+                            if (!isNaN(num) && num >= 0) shift.customRate = num;
+                        }
+                        saveState();
+                        renderAll();
+                        showToast('Preis aktualisiert');
+                    });
+                    rateWrap.appendChild(rateLbl);
+                    rateWrap.appendChild(customRateInput);
+                    topControls.appendChild(rateWrap);
+
+                    const snowBtn = document.createElement('button');
+                    snowBtn.type = 'button';
+                    snowBtn.className = `px-2 py-0.5 rounded border text-[10px] font-bold ${
+                        shift.snowIce
+                            ? 'bg-forest text-white border-forest-dark'
+                            : 'bg-white text-sage-text border-sage-border'
                     }`;
-                    input.addEventListener('change', (e) => {
+                    snowBtn.textContent = `❄️ Schnee/Eis (${appState.snowBonus.toFixed(2).replace('.', ',')}€)`;
+                    snowBtn.addEventListener('click', () => {
+                        shift.snowIce = !shift.snowIce;
+                        saveState();
+                        renderAll();
+                        showToast(shift.snowIce ? `Schnee/Eis (+${appState.snowBonus.toFixed(2).replace('.', ',')}€) aktiviert` : 'Schnee/Eis entfernt');
+                    });
+                    topControls.appendChild(snowBtn);
+
+                    if (shift.isExtra) {
+                        const delBtn = document.createElement('button');
+                        delBtn.type = 'button';
+                        delBtn.className = 'ml-auto px-2 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-bold';
+                        delBtn.textContent = 'Löschen';
+                        delBtn.addEventListener('click', () => {
+                            appState.shifts = appState.shifts.filter(x => x.id !== shift.id);
+                            appState.openNoteId = null;
+                            applyMonthGrouping(appState.shifts, appState.pullFirstToPrev);
+                            saveState();
+                            renderAll();
+                            showToast('Zusatztermin gelöscht');
+                        });
+                        topControls.appendChild(delBtn);
+                    }
+
+                    detailPanel.appendChild(topControls);
+
+                    const noteInput = document.createElement('input');
+                    noteInput.type = 'text';
+                    noteInput.value = shift.note || '';
+                    noteInput.placeholder = isCanceled ? 'Grund für Ausfall...' : 'Notiz (z. B. Glätte, Tauschgrund)...';
+                    noteInput.className = 'w-full rounded-md px-2 py-1 text-[11px] border border-stone-200 bg-white text-stone-700 focus:outline-none focus:ring-1 focus:ring-forest';
+                    noteInput.addEventListener('change', (e) => {
                         shift.note = e.target.value.trim();
-                        if (!shift.note) appState.openNoteId = null;
+                        if (!shift.note && !isNoteOpen) appState.openNoteId = null;
                         saveState();
                         renderAll();
                         showToast('Notiz gespeichert');
                     });
+                    detailPanel.appendChild(noteInput);
 
-                    noteBar.appendChild(input);
-                    wrapper.appendChild(noteBar);
+                    wrapper.appendChild(detailPanel);
                 }
 
                 tbody.appendChild(wrapper);
             });
         }
 
+        // Rendert Monatsübersicht, Ausfälle sowie die fixe untere Leiste
         function renderMonthlySummary(monthConfig, monthShifts) {
             const stats = calculateStats(monthShifts);
 
@@ -635,7 +1016,7 @@
 
             PEOPLE.forEach(person => {
                 const count = stats.counts[person];
-                const sum = count * appState.rate;
+                const sum = stats.personAmounts[person];
                 const card = document.createElement('div');
                 card.className = 'rounded-lg bg-cream border border-stone-200/80 px-2.5 py-1.5 flex items-center justify-between';
                 card.innerHTML = `
@@ -651,8 +1032,10 @@
             document.getElementById('summaryCanceledText').textContent = `${stats.canceledCount} (0,00 €)`;
         }
 
+        // Rendert die Gesamtübersicht über den gesamten Zeitraum sowie die klickbare Monatsliste
         function renderGlobalOverview() {
             const stats = calculateStats(appState.shifts);
+            document.getElementById('globalCountSubtitle').textContent = `Alle ${appState.shifts.length} Termine im Überblick`;
             document.getElementById('globalTotalAmount').textContent = formatEuro(stats.totalAmount);
             document.getElementById('globalCountsSummary').textContent = `${stats.activeShifts} aktiv / ${stats.canceledCount} ausgefallen`;
 
@@ -661,7 +1044,7 @@
 
             PEOPLE.forEach(person => {
                 const count = stats.counts[person];
-                const sum = count * appState.rate;
+                const sum = stats.personAmounts[person];
                 const div = document.createElement('div');
                 div.className = 'rounded-lg border border-stone-200 bg-cream px-2.5 py-2 flex items-center justify-between';
                 div.innerHTML = `
@@ -698,7 +1081,6 @@
                 `;
                 row.addEventListener('click', () => {
                     appState.activeTab = m.id;
-                    saveState();
                     renderAll();
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                 });
@@ -706,10 +1088,16 @@
             });
         }
 
+        // Haupt-Renderfunktion für die gesamte Oberfläche
         function renderAll() {
             const rateInput = document.getElementById('rateInput');
             if (document.activeElement !== rateInput) {
                 rateInput.value = appState.rate.toFixed(2);
+            }
+
+            const pullToggle = document.getElementById('pullFirstToPrevToggle');
+            if (pullToggle) {
+                pullToggle.checked = appState.pullFirstToPrev;
             }
 
             renderTabs();
@@ -736,6 +1124,7 @@
             }
         }
 
+        // Registriert alle Event-Listener für Eingaben, Modals, Kopierbuttons und Zurücksetzen
         function setupEvents() {
             const rateInput = document.getElementById('rateInput');
             rateInput.addEventListener('input', (e) => {
@@ -750,23 +1139,158 @@
                 rateInput.value = appState.rate.toFixed(2);
             });
 
+            document.getElementById('pullFirstToPrevToggle').addEventListener('change', (e) => {
+                appState.pullFirstToPrev = e.target.checked;
+                applyMonthGrouping(appState.shifts, appState.pullFirstToPrev);
+                saveState();
+                renderAll();
+                showToast(appState.pullFirstToPrev ? '1. wird in Vormonat gezogen' : 'Kalendermonat aktiv');
+            });
+
+            // Modal: Sätze & Schnee/Eis-Aufschlag
+            const ratesModal = document.getElementById('ratesModal');
+            document.getElementById('openRatesModalBtn').addEventListener('click', () => {
+                document.getElementById('snowBonusInput').value = appState.snowBonus.toFixed(2);
+                const wrap = document.getElementById('personRatesInputs');
+                wrap.innerHTML = '';
+                PEOPLE.forEach(p => {
+                    const box = document.createElement('div');
+                    box.className = 'rounded-lg border border-stone-200 bg-cream px-2.5 py-1.5';
+                    const lbl = document.createElement('label');
+                    lbl.className = 'block text-[11px] font-bold text-stone-700 mb-0.5';
+                    lbl.textContent = p;
+                    const inp = document.createElement('input');
+                    inp.type = 'number';
+                    inp.step = '0.50';
+                    inp.min = '0';
+                    inp.inputmode = 'decimal';
+                    inp.dataset.person = p;
+                    inp.placeholder = appState.rate.toFixed(2);
+                    inp.value = typeof appState.personRates[p] === 'number' ? appState.personRates[p] : '';
+                    inp.className = 'w-full rounded border border-stone-300 bg-white px-2 py-1 text-right text-xs font-bold text-stone-800';
+                    box.appendChild(lbl);
+                    box.appendChild(inp);
+                    wrap.appendChild(box);
+                });
+                ratesModal.classList.remove('hidden');
+                ratesModal.classList.add('flex');
+            });
+
+            document.getElementById('closeRatesModalBtn').addEventListener('click', () => {
+                ratesModal.classList.add('hidden');
+                ratesModal.classList.remove('flex');
+            });
+
+            document.getElementById('clearPersonRatesBtn').addEventListener('click', () => {
+                appState.personRates = { Birgitt: null, Sophie: null, Madlen: null, Kerstin: null };
+                document.querySelectorAll('#personRatesInputs input').forEach(i => { i.value = ''; });
+            });
+
+            document.getElementById('saveRatesModalBtn').addEventListener('click', () => {
+                const snowVal = parseFloat(document.getElementById('snowBonusInput').value.replace(',', '.'));
+                if (!isNaN(snowVal) && snowVal >= 0) {
+                    appState.snowBonus = snowVal;
+                }
+                document.querySelectorAll('#personRatesInputs input').forEach(i => {
+                    const p = i.dataset.person;
+                    const raw = i.value.trim().replace(',', '.');
+                    if (raw === '') {
+                        appState.personRates[p] = null;
+                    } else {
+                        const v = parseFloat(raw);
+                        if (!isNaN(v) && v >= 0) appState.personRates[p] = v;
+                    }
+                });
+                saveState();
+                renderAll();
+                ratesModal.classList.add('hidden');
+                ratesModal.classList.remove('flex');
+                showToast('Sätze gespeichert');
+            });
+
+            // Modal: Zusatztermin anlegen
+            const addModal = document.getElementById('addShiftModal');
+            document.getElementById('addSpecialShiftBtn').addEventListener('click', () => {
+                const mId = MONTHS_CONFIG.some(m => m.id === appState.activeTab) ? appState.activeTab : getCurrentMonthTab();
+                const defaultIso = `${mId}-15`;
+                const d = new Date(defaultIso + 'T12:00:00');
+                document.getElementById('newShiftDate').value = defaultIso;
+                document.getElementById('newShiftWeekday').value = WEEKDAY_SHORT[d.getDay()];
+                document.getElementById('newShiftPerson').value = 'Sophie';
+                document.getElementById('newShiftRate').value = appState.rate.toFixed(2);
+                document.getElementById('newShiftNote').value = '';
+                addModal.classList.remove('hidden');
+                addModal.classList.add('flex');
+            });
+
+            document.getElementById('newShiftDate').addEventListener('change', (e) => {
+                if (!e.target.value) return;
+                const d = new Date(e.target.value + 'T12:00:00');
+                if (!isNaN(d.getTime())) {
+                    document.getElementById('newShiftWeekday').value = WEEKDAY_SHORT[d.getDay()];
+                }
+            });
+
+            document.getElementById('cancelAddShiftBtn').addEventListener('click', () => {
+                addModal.classList.add('hidden');
+                addModal.classList.remove('flex');
+            });
+
+            document.getElementById('confirmAddShiftBtn').addEventListener('click', () => {
+                const isoVal = document.getElementById('newShiftDate').value;
+                if (!isoVal) return;
+                const d = new Date(isoVal + 'T12:00:00');
+                if (isNaN(d.getTime())) return;
+                const parts = dateObjToParts(d);
+                const wd = document.getElementById('newShiftWeekday').value;
+                const person = document.getElementById('newShiftPerson').value;
+                const rateVal = parseFloat(document.getElementById('newShiftRate').value.replace(',', '.'));
+                const noteVal = document.getElementById('newShiftNote').value.trim();
+
+                const newShift = {
+                    id: `${parts.isoDate}-extra-${Date.now()}`,
+                    isoDate: parts.isoDate,
+                    calendarMonthId: parts.calendarMonthId,
+                    monthId: parts.calendarMonthId,
+                    dateShort: parts.dateShort,
+                    dateFull: parts.dateFull,
+                    defaultWeekday: wd,
+                    weekday: wd,
+                    regularPerson: person,
+                    assignedTo: person,
+                    customRate: !isNaN(rateVal) && rateVal >= 0 ? rateVal : null,
+                    snowIce: false,
+                    isExtra: true,
+                    note: noteVal
+                };
+
+                appState.shifts.push(newShift);
+                applyMonthGrouping(appState.shifts, appState.pullFirstToPrev);
+                appState.activeTab = newShift.monthId;
+                saveState();
+                renderAll();
+                addModal.classList.add('hidden');
+                addModal.classList.remove('flex');
+                showToast(`Zusatztermin ${parts.dateShort} angelegt`);
+            });
+
+            // Wechsel zwischen Monatsansicht und Gesamtübersicht
             document.getElementById('headerOverviewBtn').addEventListener('click', () => {
                 if (appState.activeTab === 'overview') {
-                    appState.activeTab = '2026-12';
+                    appState.activeTab = getCurrentMonthTab();
                 } else {
                     appState.activeTab = 'overview';
                 }
-                saveState();
                 renderAll();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             });
 
             document.getElementById('backToMonthBtn').addEventListener('click', () => {
-                appState.activeTab = '2026-12';
-                saveState();
+                appState.activeTab = getCurrentMonthTab();
                 renderAll();
             });
 
+            // Scroll zur Monatsabrechnung über untere Leiste
             document.getElementById('jumpToSummaryBtn').addEventListener('click', () => {
                 const target = document.getElementById('monthlySummarySection');
                 if (target) {
@@ -774,36 +1298,28 @@
                 }
             });
 
+            // WhatsApp-Monatsabrechnung im exakten gewünschten Format kopieren
             document.getElementById('copyMonthBtn').addEventListener('click', () => {
                 const monthConfig = MONTHS_CONFIG.find(m => m.id === appState.activeTab) || MONTHS_CONFIG[0];
                 const monthShifts = appState.shifts.filter(s => s.monthId === monthConfig.id);
                 const stats = calculateStats(monthShifts);
 
-                let text = `🐴 *Stallhilfe ${monthConfig.fullLabel}*\n`;
-                text += `(Satz: ${formatEuro(appState.rate)} / Dienst)\n\n`;
+                let text = `*Abrechnung ${monthConfig.fullLabel}*\n\n`;
                 PEOPLE.forEach(p => {
                     const c = stats.counts[p];
-                    text += `• ${p}: ${c} ${c === 1 ? 'Dienst' : 'Dienste'} = *${formatEuro(c * appState.rate)}*\n`;
+                    text += `- ${p}: ${c} ${c === 1 ? 'Dienst' : 'Dienste'} = *${formatEuro(stats.personAmounts[p])}*\n`;
                 });
-                const shiftedInMonth = monthShifts.filter(s => (s.weekday || s.defaultWeekday) !== s.defaultWeekday);
-                text += `\nGesamt: ${stats.activeShifts} Dienste = *${formatEuro(stats.totalAmount)}*`;
-                if (stats.canceledCount > 0) {
-                    text += `\n(Ausgefallen: ${stats.canceledCount})`;
-                }
-                if (shiftedInMonth.length > 0) {
-                    text += `\n(Wochentag verschoben: ${shiftedInMonth.map(s => `${s.dateShort} → ${s.weekday}`).join(', ')})`;
-                }
 
-                copyTextToClipboard(text, `${monthConfig.fullLabel} kopiert`);
+                copyTextToClipboard(text.trimEnd(), `${monthConfig.fullLabel} kopiert`);
             });
 
+            // Gesamtabrechnung kopieren
             document.getElementById('copyGlobalBtn').addEventListener('click', () => {
                 const stats = calculateStats(appState.shifts);
-                let text = `🐴 *Stallhilfe Gesamt (Dez 26 – Jun 27)*\n`;
-                text += `(Satz: ${formatEuro(appState.rate)} / Dienst)\n\n`;
+                let text = `🐴 *Stallhilfe Gesamt (Dez 26 – Jun 27)*\n\n`;
                 PEOPLE.forEach(p => {
                     const c = stats.counts[p];
-                    text += `• ${p}: ${c} ${c === 1 ? 'Dienst' : 'Dienste'} = *${formatEuro(c * appState.rate)}*\n`;
+                    text += `• ${p}: ${c} ${c === 1 ? 'Dienst' : 'Dienste'} = *${formatEuro(stats.personAmounts[p])}*\n`;
                 });
                 text += `\nGesamt: ${stats.activeShifts} Dienste = *${formatEuro(stats.totalAmount)}*`;
                 if (stats.canceledCount > 0) {
@@ -813,6 +1329,7 @@
                 copyTextToClipboard(text, 'Gesamtabrechnung kopiert');
             });
 
+            // Bestätigungs-Modal zum Zurücksetzen auf den Ursprungsplan
             const modal = document.getElementById('resetModal');
             document.getElementById('openResetModalBtn').addEventListener('click', () => {
                 modal.classList.remove('hidden');
@@ -824,13 +1341,17 @@
             });
             document.getElementById('confirmResetBtn').addEventListener('click', () => {
                 localStorage.removeItem(STORAGE_KEY);
-                localStorage.removeItem('stallhilfe_dienstplan_v1');
+                const freshShifts = generateDefaultShifts();
                 appState = {
                     rate: DEFAULT_RATE,
-                    activeTab: '2026-12',
+                    personRates: { Birgitt: null, Sophie: null, Madlen: null, Kerstin: null },
+                    snowBonus: 2.50,
+                    pullFirstToPrev: true,
+                    activeTab: getCurrentMonthTab(),
                     openNoteId: null,
-                    shifts: generateDefaultShifts()
+                    shifts: freshShifts
                 };
+                applyMonthGrouping(appState.shifts, appState.pullFirstToPrev);
                 saveState();
                 modal.classList.add('hidden');
                 modal.classList.remove('flex');
@@ -839,6 +1360,7 @@
             });
         }
 
+        // Initialisierung beim Starten der Anwendung
         loadState();
         setupEvents();
         renderAll();
